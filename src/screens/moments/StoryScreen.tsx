@@ -220,7 +220,7 @@ function FeltCloserTap({ story }: { story: StoryView }) {
   const mine = story.my_felt_closer
   return (
     <section aria-labelledby="closer-title" className="card space-y-3">
-      <h2 id="closer-title" className="font-bold">Did this moment bring you two a little closer?</h2>
+      <h2 id="closer-title" className="font-bold">Did this help you feel a little closer?</h2>
       <div className="grid grid-cols-3 gap-2" role="group" aria-labelledby="closer-title">
         {CLOSER_OPTIONS.map((o) => (
           <button
