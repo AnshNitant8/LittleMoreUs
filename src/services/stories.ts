@@ -6,7 +6,7 @@ import { FALLBACK_STORIES } from '../data/fallbackStories'
 import { REGENERATE_WINDOW_HOURS } from '../domain/constants'
 import { storyLabels, suggestionOk, validateStory } from '../domain/rules/storyValidation'
 import { IDEA_TIMEFRAMES, fallbackSuggestion, fallbackTimeframe, timeframeFromText } from '../data/suggestions'
-import type { IdeaTimeframe, Interaction, ReactionValue, Report, ReportReason, Result, Story, StoryIntent } from '../domain/types'
+import type { FeltCloser, IdeaTimeframe, Interaction, ReactionValue, Report, ReportReason, Result, Story, StoryIntent } from '../domain/types'
 import { ALL_QUESTIONS } from '../data/questions'
 import { newId } from '../utils/id'
 import { DURATION, nowIso, nowMs } from './clock'
@@ -244,6 +244,8 @@ export interface StoryView {
   can_add_words: boolean
   /** We said yes to "Did you two try it?". */
   idea_tried: boolean
+  /** My tap on "Did this bring you two a little closer?", if any. */
+  my_felt_closer: FeltCloser | null
 }
 
 function storyView(db: Db, s: Story, userId: string): StoryView {
@@ -262,6 +264,7 @@ function storyView(db: Db, s: Story, userId: string): StoryView {
     my_words_added: s.keepsake_words?.[userId] !== undefined,
     can_add_words: db.responses.some((r) => r.interaction_id === s.interaction_id && r.user_id === userId && r.status === 'submitted' && !!r.text_or_choice?.trim()),
     idea_tried: s.idea_checkin?.status === 'tried',
+    my_felt_closer: s.felt_closer?.[userId] ?? null,
   }
 }
 
@@ -281,6 +284,50 @@ export async function saveStory(input: { story_id: string; idempotencyKey: strin
     track(db, 'story_saved', { story_id: s.story_id, category: s.category })
     return storyView(db, s, me.user_id)
   })
+}
+
+export const FELT_CLOSER: FeltCloser[] = ['yes', 'a_little', 'not_really']
+
+/**
+ * The felt-closer tap: each partner answers once per story (and can change it).
+ * Only the choice is counted, never with any text.
+ */
+export async function answerFeltCloser(input: { story_id: string; answer: FeltCloser; idempotencyKey: string }): Promise<Result<StoryView>> {
+  return mutate(input.idempotencyKey, (db) => {
+    const me = requireUser(db)
+    const s = requireReadableStory(db, input.story_id, me.user_id)
+    if (!FELT_CLOSER.includes(input.answer)) fail(400, 'Please choose one of the answers.')
+    const changed = s.felt_closer?.[me.user_id] !== undefined
+    s.felt_closer = { ...(s.felt_closer ?? {}), [me.user_id]: input.answer }
+    track(db, 'felt_closer_answered', { story_id: s.story_id, answer: input.answer, changed })
+    return storyView(db, s, me.user_id)
+  })
+}
+
+export interface FeltCloserSummary {
+  /** Stories where at least one partner answered. */
+  stories_answered: number
+  answers: number
+  yes: number
+  a_little: number
+  not_really: number
+  /** Share of answers that were "yes" or "a little", 0 to 100. */
+  closer_pct: number | null
+}
+
+/** Admin: the felt-closer metric across all couples (counts only). */
+export function feltCloserSummary(db: Db): FeltCloserSummary {
+  const all = db.stories.flatMap((s) => Object.values(s.felt_closer ?? {}))
+  const n = (a: FeltCloser) => all.filter((x) => x === a).length
+  const closer = n('yes') + n('a_little')
+  return {
+    stories_answered: db.stories.filter((s) => Object.keys(s.felt_closer ?? {}).length > 0).length,
+    answers: all.length,
+    yes: n('yes'),
+    a_little: n('a_little'),
+    not_really: n('not_really'),
+    closer_pct: all.length ? Math.round((closer / all.length) * 100) : null,
+  }
 }
 
 export async function reactToStory(input: { story_id: string; value: ReactionValue; idempotencyKey: string }): Promise<Result<StoryView>> {

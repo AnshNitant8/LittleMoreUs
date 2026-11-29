@@ -5,7 +5,7 @@ import type { Result } from '../domain/types'
 import { DURATION } from './clock'
 import { query } from './core'
 import { getAiClient, MODELS, type StoryRequest } from './gemini'
-import { classifyAiError } from './stories'
+import { classifyAiError, feltCloserSummary, type FeltCloserSummary } from './stories'
 import { validateStory } from '../domain/rules/storyValidation'
 
 export interface AiStatus {
@@ -14,6 +14,8 @@ export interface AiStatus {
   recent: { story_id: string; created_at: string; source: string; fallback_reason: string | null }[]
   gemini_count: number
   fallback_count: number
+  /** The felt-closer metric: counts of each partner's one tap after a story. */
+  felt_closer: FeltCloserSummary
 }
 
 export async function getAiStatus(): Promise<Result<AiStatus>> {
@@ -30,6 +32,7 @@ export async function getAiStatus(): Promise<Result<AiStatus>> {
       })),
       gemini_count: db.stories.filter((s) => !s.is_fallback).length,
       fallback_count: db.stories.filter((s) => s.is_fallback).length,
+      felt_closer: feltCloserSummary(db),
     }
   })
 }

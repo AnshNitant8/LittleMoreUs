@@ -364,3 +364,30 @@ describe('story checks found by the AI evaluation', () => {
     expect(validateStory({ ...base, text, question: 'When did you first realise this person was someone special?', answers: ["When you laughed at my joke at Riya's wedding.", 'The day you brought me soup.'] })).toEqual([])
   })
 })
+
+describe('felt-closer tap', () => {
+  it('records each partner once per story (changeable) and counts it for the admin metric', async () => {
+    const { answerFeltCloser, getStory: get, createInteraction: create, respondToInteraction: respond, switchUser: sw } = await import('../api')
+    await pairedCouple()
+    const q = QUESTIONS.find((x) => x.story_intent === 'memory')!
+    await sw('A')
+    const c = await create({ question_id: q.question_id, answer: 'Dancing in the kitchen', consent: true, idempotencyKey: k() })
+    if (!c.ok) throw new Error(c.error.message)
+    await sw('B')
+    await respond({ interaction_id: c.data.interaction_id, answer: 'Rain on the window', consent: true, idempotencyKey: k() })
+    await new Promise((r) => setTimeout(r, 30))
+    const id = readDb().stories[0].story_id
+    const b1 = await answerFeltCloser({ story_id: id, answer: 'a_little', idempotencyKey: k() })
+    expect(b1.ok && b1.data.my_felt_closer).toBe('a_little')
+    await answerFeltCloser({ story_id: id, answer: 'yes', idempotencyKey: k() })
+    await sw('A')
+    const a = await get(id)
+    expect(a.ok && a.data.my_felt_closer).toBeNull() // partners never see each other's tap
+    await answerFeltCloser({ story_id: id, answer: 'not_really', idempotencyKey: k() })
+    const bad = await answerFeltCloser({ story_id: id, answer: 'maybe' as never, idempotencyKey: k() })
+    expect(bad.ok).toBe(false)
+    expect(Object.values(readDb().stories[0].felt_closer!).sort()).toEqual(['not_really', 'yes'])
+    const { feltCloserSummary } = await import('../stories')
+    expect(feltCloserSummary(readDb())).toMatchObject({ answers: 2, yes: 1, not_really: 1, closer_pct: 50, stories_answered: 1 })
+  })
+})

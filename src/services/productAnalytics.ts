@@ -14,7 +14,7 @@ import { inject, pageview, track as vercelTrack } from '@vercel/analytics'
 const KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined
 const HOST = (import.meta.env.VITE_POSTHOG_HOST as string | undefined) || 'https://eu.i.posthog.com'
 
-const SAFE_PROPS = new Set(['tried', 'category', 'mode', 'kind', 'count', 'unlocked', 'source', 'included'])
+const SAFE_PROPS = new Set(['answer', 'tried', 'category', 'mode', 'kind', 'count', 'unlocked', 'source', 'included'])
 
 /** Vercel Web Analytics: only on the deployed site, never on localhost or in tests. */
 const VERCEL =
@@ -147,6 +147,7 @@ const CALL_EVENTS: Record<string, (args: unknown[], data: unknown) => [string, R
   reactToStory: () => ['story_reacted'],
   regenerateStory: () => ['story_regenerated'],
   reportStory: () => ['story_reported'],
+  answerFeltCloser: (a) => ['felt_closer_answered', { answer: (a[0] as { answer?: string } | undefined)?.answer }],
   answerIdeaCheckin: (a) => ['idea_checkin_answered', { tried: !!(a[0] as { tried?: boolean } | undefined)?.tried }],
   setKeepsakeWords: (_a, d) => ['keepsake_words', { included: (d as { included?: boolean })?.included }],
   submitPaymentReference: () => ['payment_submitted'],

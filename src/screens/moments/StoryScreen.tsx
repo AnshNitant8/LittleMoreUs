@@ -5,10 +5,10 @@ import { useRouter } from '../../app/router'
 import { FieldError } from '../../components/Onboarding'
 import { ErrorState, LoadingState } from '../../components/ui'
 import { CATEGORIES } from '../../domain/constants'
-import type { ReactionValue, ReportReason } from '../../domain/types'
+import type { FeltCloser, ReactionValue, ReportReason } from '../../domain/types'
 import { useAction } from '../../hooks/useAction'
 import { useService } from '../../hooks/useService'
-import { REACTIONS, getStory, reactToStory, regenerateStory, reportStory, saveStory, setKeepsakeWords, type StoryView } from '../../services/api'
+import { REACTIONS, answerFeltCloser, getStory, reactToStory, regenerateStory, reportStory, saveStory, setKeepsakeWords, type StoryView } from '../../services/api'
 import { formatDate } from '../../utils/time'
 import { UnlockScreen } from '../storybook/UnlockScreen'
 
@@ -82,6 +82,8 @@ function StoryBody({ story, onReported }: { story: StoryView; onReported: () => 
             )}
           </section>
         )}
+
+        <FeltCloserTap story={story} />
 
         <KeepWords story={story} />
 
@@ -202,6 +204,41 @@ function KeepWords({ story }: { story: StoryView }) {
         {added ? 'Take my words out' : 'Add my words'}
       </button>
       <FieldError id="words-error" message={keep.error?.message} />
+    </section>
+  )
+}
+
+const CLOSER_OPTIONS: { value: FeltCloser; label: string }[] = [
+  { value: 'yes', label: 'Yes 💛' },
+  { value: 'a_little', label: 'A little' },
+  { value: 'not_really', label: 'Not really' },
+]
+
+/** The felt-closer tap: one private tap per partner, per story. */
+function FeltCloserTap({ story }: { story: StoryView }) {
+  const tap = useAction('felt-closer', (key, answer: FeltCloser) => answerFeltCloser({ story_id: story.story_id, answer, idempotencyKey: key }))
+  const mine = story.my_felt_closer
+  return (
+    <section aria-labelledby="closer-title" className="card space-y-3">
+      <h2 id="closer-title" className="font-bold">Did this moment bring you two a little closer?</h2>
+      <div className="grid grid-cols-3 gap-2" role="group" aria-labelledby="closer-title">
+        {CLOSER_OPTIONS.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={mine === o.value}
+            disabled={tap.busy}
+            onClick={() => tap.run(o.value)}
+            className={`min-h-11 rounded-full px-2 text-sm font-bold ${mine === o.value ? 'bg-coral-tint text-ink ring-2 ring-coral' : 'bg-cream-deep text-ink'}`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <p role="status" className="text-sm text-ink-soft">
+        {mine ? 'Thank you. Only you see your answer; we just count them to make the app better.' : 'One tap, just for you. Your partner never sees it.'}
+      </p>
+      {tap.error && <p role="alert" className="text-sm text-ink-soft">{tap.error.message}</p>}
     </section>
   )
 }

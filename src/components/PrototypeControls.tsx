@@ -515,6 +515,15 @@ function AiPanel() {
         )}
         <p className="mt-1 text-[11px] text-slate-400">The test sends a made-up sample, never real answers.</p>
       </Section>
+      <Section title="Felt closer (after each story)">
+        {d.felt_closer.answers === 0 ? (
+          <p className="text-slate-400">No answers yet.</p>
+        ) : (
+          <p>
+            {d.felt_closer.closer_pct}% felt closer ({d.felt_closer.yes} yes, {d.felt_closer.a_little} a little, {d.felt_closer.not_really} not really) from {d.felt_closer.answers} answers on {d.felt_closer.stories_answered} stories.
+          </p>
+        )}
+      </Section>
       <Section title={`Recent stories: ${d.gemini_count} from Gemini, ${d.fallback_count} from the fallback library`}>
         {d.recent.length === 0 && <p className="text-slate-400">No stories yet.</p>}
         <ul className="space-y-2">

@@ -233,6 +233,8 @@ export interface Story {
   suggestion_is_fallback?: boolean
   /** When the small idea is meant to happen. Decides when "Did you two try it?" is asked. */
   suggestion_timeframe?: IdeaTimeframe
+  /** Each partner's one tap on "Did this bring you two a little closer?", keyed by user id. */
+  felt_closer?: Record<string, FeltCloser>
   /** The couple's answer to "Did you two try it?" (shared by both partners). */
   idea_checkin?: IdeaCheckin
   /**
@@ -241,6 +243,8 @@ export interface Story {
    */
   keepsake_words?: Record<string, string>
 }
+
+export type FeltCloser = 'yes' | 'a_little' | 'not_really'
 
 export type IdeaTimeframe = 'today' | 'few_days' | 'weekend' | 'week' | 'month'
 
