@@ -5,6 +5,7 @@ import { CATEGORIES } from '../../domain/constants'
 import { useService } from '../../hooks/useService'
 import { getBook, type BookEntry, type BookView } from '../../services/api'
 import { trackEvent } from '../../services/productAnalytics'
+import { extrasOn } from '../../config/features'
 import { useEffect } from 'react'
 
 const SERIF = { fontFamily: "'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif" }
@@ -109,7 +110,7 @@ function Book({ book }: { book: BookView }) {
 
       {book.sample && (
         <div className="space-y-2 print:hidden">
-          <button type="button" className="btn-primary" onClick={() => navigate('unlock')}>Unlock your own Storybook</button>
+          {extrasOn() && <button type="button" className="btn-primary" onClick={() => navigate('unlock')}>Unlock your own Storybook</button>}
           <button type="button" className="btn-ghost w-full" onClick={() => navigate('storybook')}>Back to my Storybook</button>
         </div>
       )}

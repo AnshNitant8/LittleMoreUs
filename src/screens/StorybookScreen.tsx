@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ReferFriend } from '../components/ReferFriend'
+import { extrasOn } from '../config/features'
 import { useRouter } from '../app/router'
 import { FieldError } from '../components/Onboarding'
 import { EmptyState, ErrorState, LoadingState, Screen } from '../components/ui'
@@ -74,7 +75,7 @@ export function StorybookScreen() {
                 <p className="card text-center font-bold">Your full Storybook is unlocked</p>
                 <button type="button" className="btn-primary" onClick={() => navigate('book')}>Open our Storybook book</button>
               </>
-            ) : (
+            ) : !extrasOn() ? null : (
               <>
                 <p className="text-sm text-ink-soft">
                   {state.data.free_stories} of your stories are free to read, and every new story is open on the day it's made. The rest are kept safe and never deleted. Unlocking also lets you delete stories.
@@ -90,9 +91,9 @@ export function StorybookScreen() {
                 </button>
                 {exported && <p role="status" className="text-center text-sm text-ink-soft">Your export has downloaded. It has your profile and stories, never your answers.</p>}
               </>
-            ) : (
+            ) : extrasOn() ? (
               <p className="text-center text-sm text-ink-soft">Export comes with the full Storybook.</p>
-            )}
+            ) : null}
             <FieldError id="export-error" message={exp.error?.message} />
           </section>
           <ReferFriend from="storybook" />

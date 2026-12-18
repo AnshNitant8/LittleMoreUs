@@ -87,3 +87,8 @@ src/
 
 See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for what was tested at
 each stage and the acceptance checklist results.
+
+## Reviewer demo and feature flags
+
+- **Try the demo**: when `DEMO_PASSCODE` is set on Vercel, the welcome screen shows "Try the demo, no sign-up". It opens the shared, made-up demo couple (Priya and Arjun) with no passcode. Set `DEMO_REQUIRE_PASSCODE=1` to ask for the passcode again. The demo couple can't delete, unpair, rename, pause or pay, and only ever sees its own rows.
+- **Extras flag**: Guess My Answer, Refer a friend and the Storybook unlock upsell are hidden unless `VITE_FEATURE_EXTRAS=1` (then redeploy). Code is kept. Stories already locked can still be unlocked.

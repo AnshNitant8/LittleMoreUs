@@ -1,4 +1,5 @@
 import { useRouter } from '../app/router'
+import { extrasOn } from '../config/features'
 import { CategoryIllustration, HeroFamilies } from '../components/Illustrations'
 import { EmptyState, ErrorState, LoadingState, Screen } from '../components/ui'
 import { SAMPLE_MOMENT } from '../data/sample'
@@ -178,7 +179,7 @@ function PairedHome() {
         </section>
       )}
 
-      {recent_games.length > 0 && (
+      {extrasOn() && recent_games.length > 0 && (
         <section aria-labelledby="games-title" className="space-y-3">
           <h2 id="games-title" className="text-lg font-extrabold">Ready to reveal</h2>
           <ul className="space-y-3">

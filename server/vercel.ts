@@ -27,6 +27,7 @@ const handler = missing.length
         demoPass && demoPass.length >= 6
           ? {
               passcode: demoPass,
+              requirePasscode: env.DEMO_REQUIRE_PASSCODE === '1' || env.DEMO_REQUIRE_PASSCODE === 'true',
               async ensureAuthUser(email) {
                 await sb.auth.admin.createUser({ email, email_confirm: true, user_metadata: { is_18_confirmed: true } }).catch(() => undefined)
                 const link = await sb.auth.admin.generateLink({ type: 'magiclink', email })

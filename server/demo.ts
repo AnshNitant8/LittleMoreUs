@@ -1,6 +1,8 @@
 // Two demo accounts for showing the app: already signed up, onboarded and
-// paired. Signing in to them takes the DEMO_PASSCODE (a Vercel setting) instead
-// of an email link. Off when DEMO_PASSCODE is not set.
+// paired. On when DEMO_PASSCODE (a Vercel setting) is set. Reviewers open them
+// with "Try the demo" and no passcode, unless DEMO_REQUIRE_PASSCODE=1 puts the
+// passcode back. The demo couple only ever sees its own rows, and demoGuard
+// stops anyone from deleting, unpairing, renaming or paying on these accounts.
 
 import { timingSafeEqual } from 'node:crypto'
 import type { Result } from '../src/domain/types'
@@ -8,6 +10,8 @@ import { handleRpc, type Caller, type RpcDeps } from './rpc'
 
 export interface DemoDeps {
   passcode: string
+  /** When false, the passcode is not asked for (the open reviewer demo). */
+  requirePasscode?: boolean
   /** Makes sure a confirmed sign-in exists for this email and returns its id. */
   ensureAuthUser(email: string): Promise<string>
   /** Opens a session for this email. */
@@ -28,7 +32,7 @@ function same(a: string, b: string) {
 }
 
 async function as<T>(caller: Caller, deps: RpcDeps, fn: string, arg?: unknown, pending: string | null = null): Promise<T> {
-  const out = await handleRpc({ fn, args: arg === undefined ? [] : [arg], client: { pending_invite: pending } }, caller, deps)
+  const out = await handleRpc({ fn, args: arg === undefined ? [] : [arg], client: { pending_invite: pending } }, caller, { ...deps, trusted: true })
   if (!out.result.ok) throw new Error(`demo setup ${fn}: ${out.result.error.message}`)
   return out.result.data as T
 }
@@ -60,7 +64,29 @@ export async function demoSignIn(input: unknown, deps: RpcDeps): Promise<Result<
   const who = (input as { who?: unknown } | null)?.who
   const passcode = String((input as { passcode?: unknown } | null)?.passcode ?? '').trim()
   if (who !== 'a' && who !== 'b') return { ok: false, error: { code: 400, message: 'Choose a demo partner.' } }
-  if (!same(passcode, demo.passcode)) return { ok: false, error: { code: 403, message: "That demo passcode isn't right." } }
+  if (demo.requirePasscode !== false && !same(passcode, demo.passcode)) return { ok: false, error: { code: 403, message: "That demo passcode isn't right." } }
   await ensureCouple(deps, demo)
   return { ok: true, data: await demo.openSession(DEMO[who].email) }
+}
+
+const DEMO_EMAILS: readonly string[] = [DEMO.a.email, DEMO.b.email]
+
+export const isDemoEmail = (email: string | null | undefined) => !!email && DEMO_EMAILS.includes(email.toLowerCase())
+
+/** Actions that would break the shared demo for the next reviewer. */
+const DEMO_BLOCKED = new Set(['deleteAccount', 'cancelAccountDeletion', 'disconnectCouple', 'submitPaymentReference', 'cancelInvitation', 'createInvitation', 'updateCouple'])
+const DEMO_BLOCKED_FIELDS: Record<string, readonly string[]> = {
+  updateMe: ['display_name', 'parent_label', 'email', 'phone', 'age_band'],
+  updatePreferences: ['paused', 'snooze_days'],
+}
+
+/** Null when the demo account may do this; otherwise a polite refusal. */
+export function demoGuard(fn: string, args: unknown[]): string | null {
+  if (DEMO_BLOCKED.has(fn)) return "This is a shared demo account, so this action is switched off here."
+  const fields = DEMO_BLOCKED_FIELDS[fn]
+  const a = args[0]
+  if (fields && a && typeof a === 'object' && fields.some((f) => f in (a as object))) {
+    return "This is a shared demo account, so these settings can't be changed here."
+  }
+  return null
 }

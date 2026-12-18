@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { ReferFriend } from '../components/ReferFriend'
+import { extrasOn } from '../config/features'
 import { useRouter } from '../app/router'
 import { FieldError, SelectAll } from '../components/Onboarding'
 import { ErrorState, LoadingState, Screen } from '../components/ui'
@@ -318,6 +319,7 @@ function ExportSection() {
   const [done, setDone] = useState(false)
   const unlocked = ent.state.status === 'ready' && ent.state.data.unlocked
   if (ent.state.status !== 'ready') return null
+  if (!unlocked && !extrasOn()) return null
   if (!unlocked) {
     return (
       <section aria-labelledby="export-title" className="card space-y-2">
