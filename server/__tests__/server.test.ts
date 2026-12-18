@@ -106,6 +106,30 @@ describe('demo accounts', () => {
     const off = await handleRpc({ fn: 'demoSignIn', args: [{ who: 'a', passcode: 'x' }] }, null, { gateway, adminEmails: [] })
     expect(off.result.ok).toBe(false)
   })
+
+  it('opens with no passcode for reviewers, and guards the shared demo couple', async () => {
+    const demo = { passcode: 'secret-demo', requirePasscode: false, ensureAuthUser: async (e: string) => `auth-${e}`, openSession: async (e: string) => ({ access_token: e, refresh_token: 'r' }) }
+    const deps = { gateway, adminEmails: [], demo }
+    const opened = await handleRpc({ fn: 'demoSignIn', args: [{ who: 'a' }] }, null, deps)
+    expect(opened.result.ok).toBe(true)
+    const info = await handleRpc({ fn: 'getServerInfo', args: [] }, null, deps)
+    expect(info.result).toMatchObject({ ok: true, data: { demo: true, demo_passcode: false } })
+    const caller = { auth_id: 'auth-demo.partner.a@example.com', email: 'demo.partner.a@example.com', is_18_confirmed: true }
+    for (const [fn, arg] of [
+      ['deleteAccount', { idempotencyKey: k() }],
+      ['disconnectCouple', { idempotencyKey: k() }],
+      ['submitPaymentReference', { reference: 'x', idempotencyKey: k() }],
+      ['updateMe', { display_name: 'Someone else', idempotencyKey: k() }],
+      ['updatePreferences', { paused: true, idempotencyKey: k() }],
+    ] as const) {
+      const r = await handleRpc({ fn, args: [arg] }, caller, deps)
+      expect(!r.result.ok && r.result.error.code, fn).toBe(403)
+    }
+    const home = await handleRpc({ fn: 'getHome', args: [] }, caller, deps)
+    expect(home.result.ok).toBe(true)
+    const me = await handleRpc({ fn: 'getServerInfo', args: [] }, caller, deps)
+    expect(me.result).toMatchObject({ ok: true, data: { is_demo: true } })
+  })
 })
 
 describe('two partners on two phones', () => {

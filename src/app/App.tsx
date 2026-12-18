@@ -1,3 +1,4 @@
+import { extrasOn } from '../config/features'
 import { useEffect, useState } from 'react'
 import { BottomNav } from '../components/BottomNav'
 import { ErrorBoundary } from '../components/ErrorBoundary'
@@ -94,7 +95,7 @@ function SlotView() {
       const cat = CATEGORY_IDS.includes(route.param as CategoryId) ? (route.param as CategoryId) : null
       return <AskScreen key={route.param} category={cat} />
     }
-    if (route.name === 'play') return <StartGameScreen />
+    if (route.name === 'play' && extrasOn()) return <StartGameScreen />
     if (route.name === 'answer') return <AnswerScreen key={route.param} interactionId={route.param} />
     if (route.name === 'waiting') return <WaitingScreen key={route.param} interactionId={route.param} />
   }

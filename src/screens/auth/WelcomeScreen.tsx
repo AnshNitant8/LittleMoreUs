@@ -36,8 +36,8 @@ export function WelcomeScreen() {
           I already have an account
         </button>
         {demoOn && (
-          <button type="button" className="btn-ghost w-full text-sm" onClick={() => navigate('demo')}>
-            Demo sign-in
+          <button type="button" className="btn-ghost w-full" onClick={() => navigate('demo')}>
+            Reviewing the app? Try the demo, no sign-up
           </button>
         )}
       </div>

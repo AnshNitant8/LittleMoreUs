@@ -1,4 +1,5 @@
 import { useRouter } from '../app/router'
+import { extrasOn } from '../config/features'
 import { CategoryIllustration } from '../components/Illustrations'
 import { EmptyState, ErrorState, LoadingState, Screen } from '../components/ui'
 import { CATEGORIES } from '../domain/constants'
@@ -40,7 +41,7 @@ function PairedExplore() {
             onOpen={(c) => navigate('ask', c)}
             info={Object.fromEntries(state.data.categories.map((c) => [c.category, c]))}
           />
-          {state.data.game && (
+          {extrasOn() && state.data.game && (
             <button
               type="button"
               onClick={() => navigate('play', 'new')}
