@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ShareNudge } from '../ShareNudge'
 import { ReferFriend } from '../ReferFriend'
 
@@ -25,7 +25,15 @@ describe('ShareNudge', () => {
 })
 
 describe('ReferFriend', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('is hidden until the extras flag is on', () => {
+    const { container } = render(<ReferFriend from="profile" />)
+    expect(container.textContent).toBe('')
+  })
+
   it('shares the app link on WhatsApp with a warm note and nothing the couple wrote', () => {
+    vi.stubEnv('VITE_FEATURE_EXTRAS', '1')
     render(<ReferFriend from="profile" />)
     const href = screen.getByRole('link', { name: 'Share on WhatsApp' }).getAttribute('href')!
     const text = decodeURIComponent(href.split('text=')[1])

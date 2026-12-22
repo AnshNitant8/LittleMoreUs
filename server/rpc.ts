@@ -11,7 +11,7 @@ import { readDb, setStoreContextResolver, transact, type Db, type StoreContext }
 import { setAiClientResolver, type AiClient } from '../src/services/gemini'
 import { ConflictError, type Gateway } from './gateway'
 import { buildDb, diffDb } from './scope'
-import { demoSignIn, type DemoDeps } from './demo'
+import { demoGuard, demoSignIn, isDemoEmail, type DemoDeps } from './demo'
 
 export interface Caller {
   auth_id: string
@@ -39,6 +39,8 @@ export interface RpcDeps {
   ai?: AiClient
   /** Demo accounts, when DEMO_PASSCODE is set. */
   demo?: DemoDeps
+  /** Server-side setup calls (the demo couple's own setup) skip the demo guard. */
+  trusted?: boolean
 }
 
 interface Ctx extends StoreContext {
@@ -112,13 +114,18 @@ export async function handleRpc(req: RpcRequest, caller: Caller | null, deps: Rp
   if (access === 'admin' && !isAdmin) return fail(403, 'This is only for the app admin.')
 
   if (fn === 'getServerInfo') {
-    return { result: { ok: true, data: { mode: 'server', is_admin: isAdmin, email: caller?.email ?? null, demo: !!deps.demo } }, client: { pending_invite: req.client?.pending_invite ?? null } }
+    return { result: { ok: true, data: { mode: 'server', is_admin: isAdmin, email: caller?.email ?? null, demo: !!deps.demo, demo_passcode: !!deps.demo && deps.demo.requirePasscode !== false, is_demo: isDemoEmail(caller?.email) } }, client: { pending_invite: req.client?.pending_invite ?? null } }
   }
   if (fn === 'lookupAccount') {
     const id = normaliseIdentifier(String(args[0] ?? ''))
     if (!id) return fail(400, 'Please enter a valid email address.')
     if (id.kind !== 'email') return fail(400, "Please use your email address. Signing in with a phone number isn't available yet.")
     return { result: { ok: true, data: { exists: await deps.gateway.accountExists(id.value), identifier: id.value } }, client: { pending_invite: req.client?.pending_invite ?? null } }
+  }
+
+  if (caller && !deps.trusted && isDemoEmail(caller.email)) {
+    const refusal = demoGuard(fn, args)
+    if (refusal) return fail(403, refusal)
   }
 
   if (fn === 'demoSignIn') {

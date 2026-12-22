@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { extrasOn } from '../config/features'
 import { trackEvent } from '../services/productAnalytics'
 
 /**
@@ -6,6 +7,11 @@ import { trackEvent } from '../services/productAnalytics'
  * the homepage link. Never includes anything the couple wrote.
  */
 export function ReferFriend({ from }: { from: 'profile' | 'story' | 'storybook' }) {
+  if (!extrasOn()) return null
+  return <ReferFriendCard from={from} />
+}
+
+function ReferFriendCard({ from }: { from: 'profile' | 'story' | 'storybook' }) {
   const [copied, setCopied] = useState(false)
   const url = `${window.location.origin}/`
   const text = `We've been using A Little More Us since the baby came. It's one small question a day for the two of you, and your answers become a little story. Thought you two might like it 💛 ${url}`
