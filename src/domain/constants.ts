@@ -103,7 +103,7 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   toggles: { app_suggestions: true, partner_invitations: true, pending_reminders: true },
 }
 
-export const STORYBOOK_PRICE_INR = 299
+export const STORYBOOK_PRICE_INR = 49
 
 // Timing rules (spec Sections 6, 7, 9, 11)
 export const OTP_CODE = '123456'
@@ -121,4 +121,4 @@ export const TIMEZONE_CHANGE_COOLDOWN_HOURS = 24
 
 // ---------- Storybook unlock (spec Sections 4, 10) ----------
 export const STORYBOOK_PRODUCT_ID = 'storybook_unlock' as const
-export const STORYBOOK_PRICE_LABEL = 'INR 299'
+export const STORYBOOK_PRICE_LABEL = `INR ${STORYBOOK_PRICE_INR}`

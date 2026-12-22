@@ -132,7 +132,7 @@ describe('QR paywall and manual verification (acceptance 11)', () => {
     await switchUser('B')
     expect((await getStory(id)).ok).toBe(true)
     const e = await getEntitlement()
-    expect(e.ok && e.data).toMatchObject({ unlocked: true, unlocked_by: 'partner' })
+    expect(e.ok && e.data).toMatchObject({ unlocked: true, unlocked_by: 'partner', price: 'INR 49' })
     // The other partner can't buy again.
     const again = await submitPaymentReference({ payment_reference: 'ANOTHER-123', idempotencyKey: k() })
     expect(!again.ok && again.error).toMatchObject({ code: 409, message: 'Already unlocked' })
