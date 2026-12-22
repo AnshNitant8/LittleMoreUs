@@ -1,3 +1,4 @@
+import { STORYBOOK_PRICE_LABEL } from '../../domain/constants'
 import { useState } from 'react'
 import { useRouter } from '../../app/router'
 import { FieldError } from '../../components/Onboarding'
@@ -84,12 +85,12 @@ export function UnlockScreen({ lockedStory = false }: { lockedStory?: boolean })
       {lockedStory && <p className="text-ink-soft">This story is kept safe in your locked Storybook. You can read {state.status === 'ready' ? state.data.free_stories : 3} of your stories for free, and the full Storybook opens all of them.</p>}
       <div className="card space-y-2">
         <p>
-          A one-time payment of <strong>INR 299</strong> unlocks the full Storybook for both of you while you're paired with the person who paid.
+          A one-time payment of <strong>{STORYBOOK_PRICE_LABEL}</strong> unlocks the full Storybook for both of you while you're paired with the person who paid.
         </p>
         <ul className="list-disc space-y-1 pl-5 text-sm text-ink-soft">
-          <li>Your Storybook as a keepsake book: chapters by month, every saved story, your small ideas, and your own words if you each choose to add them</li>
+          <li>Your Storybook as a book in the app: chapters by month, every saved story, your small ideas, and your own words if you each choose to add them</li>
           <li>{state.status === 'ready' && state.data.locked_count > 0 ? `Your ${state.data.locked_count} locked ${state.data.locked_count === 1 ? 'story' : 'stories'}, and every story you make from now on, open to read` : 'Every story, not just your 3 free ones, open to read'}</li>
-          <li>Print it or save it as a PDF, export your stories, and delete stories</li>
+          <li>Export your stories as a file, and delete stories</li>
         </ul>
         <p className="text-sm text-ink-soft">Stories are never deleted because you haven't paid.</p>
         <button type="button" className="btn-ghost -ml-4 text-sm" onClick={() => navigate('book', 'sample')}>See a sample book first →</button>

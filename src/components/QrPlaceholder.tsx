@@ -1,3 +1,4 @@
+import { STORYBOOK_PRICE_LABEL } from '../domain/constants'
 /**
  * A QR-style placeholder (spec Section 10). It is decorative only and encodes
  * nothing: no UPI string, no payee, no amount.
@@ -6,7 +7,7 @@ const N = 21
 
 function cells(): boolean[][] {
   // Fixed pseudo-random pattern so the image never changes between renders.
-  let seed = 299
+  let seed = 299 // pattern seed only, not the price
   const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280)
   return Array.from({ length: N }, () => Array.from({ length: N }, () => rnd() > 0.55))
 }
@@ -17,7 +18,7 @@ const inFinder = (r: number, c: number) => [[0, 0], [0, N - 7], [N - 7, 0]].some
 export function QrPlaceholder() {
   return (
     <figure className="mx-auto w-56 space-y-2 text-center">
-      <svg viewBox={`-2 -2 ${N + 4} ${N + 4}`} role="img" aria-label="Scan to pay INR 299 (prototype)" className="w-full rounded-2xl bg-white">
+      <svg viewBox={`-2 -2 ${N + 4} ${N + 4}`} role="img" aria-label={`Scan to pay ${STORYBOOK_PRICE_LABEL} (prototype)`} className="w-full rounded-2xl bg-white">
         {GRID.flatMap((row, r) =>
           row.map((on, c) => (on && !inFinder(r, c) ? <rect key={`${r}-${c}`} x={c} y={r} width="1" height="1" fill="#3D2C29" /> : null)),
         )}
@@ -28,7 +29,7 @@ export function QrPlaceholder() {
           </g>
         ))}
       </svg>
-      <figcaption className="font-bold">Scan to pay INR 299 (prototype)</figcaption>
+      <figcaption className="font-bold">Scan to pay {STORYBOOK_PRICE_LABEL} (prototype)</figcaption>
     </figure>
   )
 }

@@ -1,3 +1,4 @@
+import { STORYBOOK_PRICE_LABEL } from '../domain/constants'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ASSUMPTIONS } from '../data/assumptions'
 import type { DeviceSlot, FeatureFlags } from '../domain/types'
@@ -440,7 +441,7 @@ function PaymentQueue() {
     <ul className="space-y-2">
       {state.data.map((p) => (
         <li key={p.entitlement_id} className="space-y-2 rounded-md bg-slate-800 p-3">
-          <p className="text-[11px] text-slate-400">{formatDateTime(p.purchased_at)} · INR 299</p>
+          <p className="text-[11px] text-slate-400">{formatDateTime(p.purchased_at)} · {STORYBOOK_PRICE_LABEL}</p>
           <p className="font-sans">
             {p.purchaser} · ref <span className="font-mono">{p.payment_reference}</span>
           </p>
