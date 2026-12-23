@@ -5,6 +5,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ApiError, Result } from '../../domain/types'
 import { emitChange } from '../storage'
+import { createReadShare } from './reads'
 
 let sbPromise: Promise<SupabaseClient> | null = null
 
@@ -16,7 +17,16 @@ export function supabase(): Promise<SupabaseClient> {
       // in a different browser from the one that asked for it.
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' },
     }),
-  )
+  ).then((sb) => {
+    // Nothing remembered for one person may show for the next.
+    let who: string | null | undefined
+    sb.auth.onAuthStateChange((_event, session) => {
+      const id = session?.user.id ?? null
+      if (who !== undefined && who !== id) reads.forget()
+      who = id
+    })
+    return sb
+  })
   return sbPromise
 }
 
@@ -114,10 +124,39 @@ const offline: ApiError = { code: 503, message: 'You seem to be offline. We’ll
 /** Reads never notify; everything else may have changed what screens show. */
 const isRead = (fn: string) => /^(get|list|lookup)/.test(fn) || fn === 'runScheduledJobs'
 
+/**
+ * Main-tab data kept in memory so going back to a tab shows it at once while
+ * a fresh copy loads. Never written to disk: it can hold private stories.
+ */
+const REMEMBERED = new Set(['getHome', 'getExplore', 'listStories', 'getMe', 'getCouple', 'getEntitlement'])
+const reads = createReadShare<Result<unknown>>((r) => r.ok)
+
+/** What a main-tab read returned last time, if nothing has changed since. */
+export function lastRead<T>(fn: string): T | undefined {
+  const r = reads.last(fn)
+  return r?.ok ? (r.data as T) : undefined
+}
+
 export async function rpc<T>(fn: string, args: unknown[] = []): Promise<Result<T>> {
   const sb = await supabase()
   const { data } = await sb.auth.getSession()
   const token = data.session?.access_token
+  if (isRead(fn)) {
+    const key = JSON.stringify([fn, args, token, device().pending_invite])
+    return reads.share(key, REMEMBERED.has(fn) && !args.length ? fn : null, () => send<T>(fn, args, token)) as Promise<Result<T>>
+  }
+  // Background catch-up at start: nothing on screen depends on it, so shared reads carry on.
+  if (fn === 'resumeGeneration') return send<T>(fn, args, token)
+  // A read that started before this change must not answer for one made after it.
+  reads.forget()
+  const result = await send<T>(fn, args, token)
+  reads.forget()
+  // demoSignIn only fetches a session; screens refresh once it is in use.
+  if (result.ok && fn !== 'demoSignIn') emitChange()
+  return result
+}
+
+async function send<T>(fn: string, args: unknown[], token: string | undefined): Promise<Result<T>> {
   let res: Response
   try {
     res = await fetch('/api/rpc', {
@@ -136,7 +175,6 @@ export async function rpc<T>(fn: string, args: unknown[] = []): Promise<Result<T
   }
   if (!body.result) return { ok: false, error: { code: 500, message: 'Something went wrong. Please try again.' } }
   if (body.client && body.client.pending_invite !== device().pending_invite) updateDevice({ pending_invite: body.client.pending_invite })
-  if (body.result.ok && !isRead(fn)) emitChange()
   return body.result
 }
 

@@ -32,7 +32,7 @@ import { UnlockScreen } from '../screens/storybook/UnlockScreen'
 import { BookScreen } from '../screens/storybook/BookScreen'
 import { SERVER_MODE } from '../services/serverMode'
 import { device, startLiveRefresh } from '../services/remote/client'
-import { finishEmailLink } from '../services/remote/api'
+import { finishEmailLink, preloadHome } from '../services/remote/api'
 import { identifyUser, trackEvent, trackScreen } from '../services/productAnalytics'
 
 function Shell() {
@@ -136,17 +136,20 @@ export default function App() {
   useEffect(() => {
     if (SERVER_MODE) startLiveRefresh()
     // Scheduled jobs run on every application load (after finishing a sign-in link).
+    // On the live app every server call runs them first, so nothing waits here.
     let handoff = false
     void (SERVER_MODE ? finishEmailLink() : Promise.resolve(null))
       .catch(() => null)
-      .then((link) => {
+      .then(async (link): Promise<boolean> => {
         handoff = link === 'handoff'
         if (link) trackEvent('signed_in', { source: 'email_link' })
-        return runScheduledJobs()
-      }).then((r) => {
-      setBoot(r.ok ? (handoff ? 'handoff' : 'ready') : 'error')
+        if (!SERVER_MODE) return (await runScheduledJobs()).ok
+        void preloadHome().catch(() => undefined)
+        return true
+      }).then((ok) => {
+      setBoot(ok ? (handoff ? 'handoff' : 'ready') : 'error')
       // Finish any story whose generation was interrupted when the app closed.
-      if (r.ok) void resumeGeneration()
+      if (ok) void resumeGeneration()
     })
   }, [])
 

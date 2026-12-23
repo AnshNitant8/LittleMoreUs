@@ -14,7 +14,7 @@ import { formatDate } from '../utils/time'
 /** Screen 14: saved timeline, Recent, locked previews, unlock, export and delete. */
 export function StorybookScreen() {
   const { navigate } = useRouter()
-  const { state, reload } = useService(listStories)
+  const { state, reload } = useService(listStories, [], 'listStories')
   const exp = useAction('export', (key) => requestExport({ idempotencyKey: key }))
   const [exported, setExported] = useState(false)
 
