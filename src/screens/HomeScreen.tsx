@@ -15,9 +15,6 @@ export function HomeScreen({ name, couple }: { name: string; couple: CoupleView 
     <Screen title="Home" hideTitle>
       <header>
         <p className="text-2xl font-extrabold">Hello, {name}</p>
-        <p className="text-ink-soft">
-          {couple ? `You and ${couple.partner.display_name}, a little more us today.` : 'A little more us, today.'}
-        </p>
       </header>
       <div className="card bg-cream-deep">
         <HeroFamilies className="w-full" />
