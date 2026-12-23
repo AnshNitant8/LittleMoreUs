@@ -176,7 +176,7 @@ export function GameStatus({ interaction: i }: { interaction: InteractionView })
             </div>
           </section>
         )}
-        {i.status === 'awaiting_partner' && i.my_response && <ShareNudge partnerLabel={i.partner_label} game />}
+        {i.status === 'awaiting_partner' && i.my_response && <ShareNudge partnerLabel={i.partner_label} partnerName={i.partner_name} interactionId={i.interaction_id} game />}
         {i.role === 'partner' && i.status === 'awaiting_partner' && !i.my_response && (
           <button type="button" className="btn-primary" onClick={() => navigate('answer', i.interaction_id)}>Make your guess</button>
         )}

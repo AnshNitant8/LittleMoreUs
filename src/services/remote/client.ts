@@ -37,10 +37,14 @@ function devAuth(): SupabaseClient {
   const fake = {
     auth: {
       async getSession() {
+        // The stand-in for the emailed link (see signInWithOtp).
+        const linked = /access_token=dev:([^&]+)/.exec(window.location.hash)
+        if (linked) localStorage.setItem(KEY, decodeURIComponent(linked[1]))
         const email = read()
         return { data: { session: email ? { access_token: `dev:${email}` } : null }, error: null }
       },
-      async signInWithOtp() {
+      async signInWithOtp({ email, options }: { email: string; options?: { emailRedirectTo?: string } }) {
+        console.info(`[dev-auth] sign-in link: ${options?.emailRedirectTo ?? `${window.location.origin}/`}#access_token=dev:${encodeURIComponent(email)}`)
         return { data: {}, error: null }
       },
       async verifyOtp({ email, token }: { email: string; token: string }) {
@@ -75,11 +79,13 @@ export interface PendingCode {
 
 interface DeviceState {
   pending_invite: string | null
+  /** A question opened from a partner's "your turn" link, waiting for sign-in. */
+  pending_moment: string | null
   drafts: Record<string, string>
   code: PendingCode | null
 }
 
-const blank = (): DeviceState => ({ pending_invite: null, drafts: {}, code: null })
+const blank = (): DeviceState => ({ pending_invite: null, pending_moment: null, drafts: {}, code: null })
 let memory: DeviceState | null = null
 
 export function device(): DeviceState {

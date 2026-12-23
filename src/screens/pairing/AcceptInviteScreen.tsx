@@ -29,6 +29,25 @@ export function AcceptInviteScreen({ token, signedIn }: { token: string; signedI
 
   const unusable =
     state.status === 'error' ? state.error.message : state.data.status !== 'sent' ? 'This link has expired or was already used. Please ask your partner for a new one.' : null
+  if (state.status === 'ready' && state.data.status === 'accepted') {
+    return (
+      <OnboardingLayout
+        title="This invitation was already used"
+        footer={
+          signedIn ? (
+            <button type="button" className="btn-primary" onClick={leave}>Go to Home</button>
+          ) : (
+            <button type="button" className="btn-primary" onClick={async () => { await forgetInvite(); navigate('signin') }}>Sign in</button>
+          )
+        }
+      >
+        <p className="card">If you joined your partner with this link, you're already connected. Sign in with the same email you used then.</p>
+        <p className="text-ink-soft">
+          If you haven't joined yet, your partner is connected with a different account. Ask them to open Profile, disconnect, and send you a new invite link.
+        </p>
+      </OnboardingLayout>
+    )
+  }
   if (unusable) {
     return (
       <OnboardingLayout title="This link doesn't work any more" footer={<button type="button" className="btn-primary" onClick={leave}>OK</button>}>

@@ -3,12 +3,13 @@ import { trackEvent } from '../services/productAnalytics'
 
 /**
  * After I answer: one tap to let my partner know it's their turn, on WhatsApp.
- * The message never includes the question or any answer, only the app link.
+ * The message never includes the question or any answer. The link opens this
+ * moment, and only for the partner this person is connected with.
  * Where WhatsApp isn't an option, the phone's share sheet or copying the link.
  */
-export function ShareNudge({ partnerLabel, game = false }: { partnerLabel: string; game?: boolean }) {
+export function ShareNudge({ partnerLabel, partnerName, interactionId, game = false }: { partnerLabel: string; partnerName: string; interactionId: string; game?: boolean }) {
   const [copied, setCopied] = useState(false)
-  const url = `${window.location.origin}/`
+  const url = `${window.location.origin}/#/moment/${interactionId}`
   const text = game
     ? `I've made my pick in our little guessing game on A Little More Us 😊 Your turn to guess, whenever you have a minute: ${url}`
     : `I've answered our little moment on A Little More Us 💛 Your turn, whenever a quiet minute finds you: ${url}`
@@ -36,6 +37,9 @@ export function ShareNudge({ partnerLabel, game = false }: { partnerLabel: strin
     <section aria-labelledby="nudge-title" className="card space-y-3">
       <h2 id="nudge-title" className="font-extrabold">Let {partnerLabel} know it's their turn</h2>
       <p className="text-sm text-ink-soft">A friendly note with the app link. Your question and answer stay private.</p>
+      <p className="text-sm text-ink-soft">
+        You're connected with <strong className="text-ink">{partnerName}</strong>, so only they can open this one. Not the right person? <a href="#/profile" className="font-semibold text-coral underline">Change it in Profile</a>.
+      </p>
       <a
         className="btn-primary flex items-center justify-center gap-2"
         href={`https://wa.me/?text=${encodeURIComponent(text)}`}

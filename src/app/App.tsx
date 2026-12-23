@@ -14,6 +14,7 @@ import { getPrototypeState, getSession, resumeGeneration, runScheduledJobs } fro
 import { AnswerScreen } from '../screens/moments/AnswerScreen'
 import { AskScreen } from '../screens/moments/AskScreen'
 import { StoryScreen } from '../screens/moments/StoryScreen'
+import { MomentLinkScreen } from '../screens/moments/MomentLinkScreen'
 import { WaitingScreen } from '../screens/moments/WaitingScreen'
 import { CATEGORY_IDS, type CategoryId } from '../domain/types'
 import { LegalScreen } from '../screens/auth/LegalScreen'
@@ -30,7 +31,7 @@ import { DeleteAccountScreen, RecoverAccountScreen } from '../screens/account/Ac
 import { UnlockScreen } from '../screens/storybook/UnlockScreen'
 import { BookScreen } from '../screens/storybook/BookScreen'
 import { SERVER_MODE } from '../services/serverMode'
-import { startLiveRefresh } from '../services/remote/client'
+import { device, startLiveRefresh } from '../services/remote/client'
 import { finishEmailLink } from '../services/remote/api'
 import { identifyUser, trackEvent, trackScreen } from '../services/productAnalytics'
 
@@ -72,6 +73,10 @@ function SlotView() {
   // Screen 07: an invite link, or an invite opened before signing in.
   if (route.name === 'invite' && route.param) return <AcceptInviteScreen key={route.param} token={route.param} signedIn={!!user} />
   if (user && pending_invite && !couple) return <AcceptInviteScreen key={pending_invite} token={pending_invite} signedIn />
+  // A partner's "your turn" link: straight to that question, or a clear reason why not.
+  const moment = route.name === 'moment' ? route.param : device().pending_moment
+  if (moment && (user ? !couple || onboarding_step === 'done' : route.name === 'moment'))
+    return <MomentLinkScreen key={moment} interactionId={moment} signedIn={!!user} email={user?.identifier ?? null} />
   if (!user) {
     if (route.name === 'signin') return <SignInScreen />
     if (route.name === 'otp') return <OtpScreen />

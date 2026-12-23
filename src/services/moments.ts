@@ -185,6 +185,8 @@ export interface InteractionView {
   /** Game only: the fixed options. */
   options: GameOption[] | null
   partner_label: string
+  /** The connected partner's first name, so it is clear who this goes to. */
+  partner_name: string
   /** Game only, and only once both have chosen: the two selected options. Never free text. */
   reveal: { mine: string; theirs: string; same: boolean } | null
 }
@@ -220,6 +222,7 @@ function interactionView(db: Db, i: Interaction, viewerId: string): InteractionV
     type: i.type,
     options,
     partner_label: partner?.parent_label || 'Your partner',
+    partner_name: partner?.display_name || 'your partner',
     // Revealed only after both respond (status completed), and only the chosen options.
     reveal:
       i.type === 'game' && i.status === 'completed' && mineLabel && theirsLabel
