@@ -36,6 +36,29 @@ function codeStatus(): OtpStatus | null {
   }
 }
 
+/**
+ * Where the sign-in email leads back to. An opened invite or question travels
+ * in the address, because email apps often open links in another browser (or
+ * on another device) that knows nothing of what was opened here.
+ */
+export function emailReturnUrl(): string {
+  const { pending_invite, pending_moment } = device()
+  const q = new URLSearchParams()
+  if (pending_invite) q.set('invite', pending_invite)
+  if (pending_moment) q.set('moment', pending_moment)
+  const s = q.toString()
+  return `${window.location.origin}/${s ? `?${s}` : ''}`
+}
+
+/** Pick up what `emailReturnUrl` carried, onto this device. */
+function keepCarriedLinks() {
+  const q = new URLSearchParams(window.location.search)
+  const invite = q.get('invite')
+  const moment = q.get('moment')
+  if (invite) updateDevice({ pending_invite: invite })
+  if (moment) updateDevice({ pending_moment: moment })
+}
+
 async function requestOtp(input: RequestOtpInput): Promise<Result<OtpStatus>> {
   const id = normaliseIdentifier(input.identifier ?? '')
   if (!id) return { ok: false, error: { code: 400, message: 'Please enter a valid email address.' } }
@@ -52,7 +75,7 @@ async function requestOtp(input: RequestOtpInput): Promise<Result<OtpStatus>> {
     options: {
       shouldCreateUser: true,
       // Tapping the link in the email lands back here and signs in.
-      emailRedirectTo: `${window.location.origin}/`,
+      emailRedirectTo: emailReturnUrl(),
       // Saved on a new account, so a link opened elsewhere still counts the 18+ tick.
       data: { is_18_confirmed: input.is_18_confirmed === true },
     },
@@ -105,6 +128,8 @@ const channel = (): BroadcastChannel | null => (typeof BroadcastChannel === 'und
 export async function finishEmailLink(): Promise<'handoff' | 'here' | null> {
   const h = window.location.hash
   if (!/access_token=|error_code=/.test(h)) return null
+  // Even when the email link has expired, the invite is kept for the next try.
+  keepCarriedLinks()
   const sb = await supabase()
   const { data } = await sb.auth.getSession()
   window.history.replaceState(null, '', `${window.location.pathname}#/`)

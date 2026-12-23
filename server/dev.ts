@@ -18,7 +18,8 @@ const handler = createHandler({
   async verify(token) {
     if (!token.startsWith('dev:')) return null
     const email = token.slice(4).toLowerCase()
-    return { auth_id: `dev-${email}`, email }
+    // Supabase keeps the 18+ tick on the account; the app asks for it before sending the link.
+    return { auth_id: `dev-${email}`, email, is_18_confirmed: true }
   },
   adminEmails: (process.env.ADMIN_EMAILS ?? 'admin@example.com').split(',').map((s) => s.trim().toLowerCase()),
   geminiKey: process.env.GEMINI_API_KEY,
