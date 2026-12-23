@@ -23,7 +23,7 @@ export function ExploreScreen({ paired }: { paired: boolean }) {
 
 function PairedExplore() {
   const { navigate } = useRouter()
-  const { state, reload } = useService(getExplore)
+  const { state, reload } = useService(getExplore, [], 'getExplore')
   return (
     <Screen title="Explore">
       <p className="text-ink-soft">Pick a kind of moment. We'll suggest one question you can both answer privately.</p>

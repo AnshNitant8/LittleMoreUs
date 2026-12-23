@@ -54,8 +54,8 @@ await build({
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
   logLevel: 'warning',
 })
-// Washington DC: Gemini's free tier refuses calls from Mumbai (bom1). Override with FUNCTION_REGION.
-const vc = { runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 60, regions: [env.FUNCTION_REGION || 'iad1'] }
+// Mumbai, next to the database: every request makes 2-3 trips to it. Override with FUNCTION_REGION.
+const vc = { runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 60, regions: [env.FUNCTION_REGION || 'bom1'] }
 writeFileSync(`${fn}/.vc-config.json`, JSON.stringify(vc, null, 2))
 cpSync(fn, `${out}/functions/api/cron.func`, { recursive: true })
 cpSync(fn, `${out}/functions/api/health.func`, { recursive: true })

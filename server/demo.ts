@@ -38,10 +38,13 @@ async function as<T>(caller: Caller, deps: RpcDeps, fn: string, arg?: unknown, p
 }
 
 /** Creates the demo couple the first time; later calls only check it exists. */
-async function ensureCouple(deps: RpcDeps, demo: DemoDeps) {
+async function ensureCouple(deps: RpcDeps, demo: DemoDeps, force = false) {
+  // Usual case: they exist, and one quick check is all it takes.
+  const exists = async () => (await Promise.all([deps.gateway.accountExists(DEMO.a.email), deps.gateway.accountExists(DEMO.b.email)])).every(Boolean)
+  if (!force && (await exists())) return
   const a: Caller = { auth_id: await demo.ensureAuthUser(DEMO.a.email), email: DEMO.a.email, is_18_confirmed: true }
   const b: Caller = { auth_id: await demo.ensureAuthUser(DEMO.b.email), email: DEMO.b.email, is_18_confirmed: true }
-  if ((await deps.gateway.accountExists(DEMO.a.email)) && (await deps.gateway.accountExists(DEMO.b.email))) return
+  if (await exists()) return
   let n = 0
   const k = () => `demo-${Date.now().toString(36)}-${++n}`
   await as(a, deps, 'completeSignIn', { is_18_confirmed: true })
@@ -66,7 +69,14 @@ export async function demoSignIn(input: unknown, deps: RpcDeps): Promise<Result<
   if (who !== 'a' && who !== 'b') return { ok: false, error: { code: 400, message: 'Choose a demo partner.' } }
   if (demo.requirePasscode !== false && !same(passcode, demo.passcode)) return { ok: false, error: { code: 403, message: "That demo passcode isn't right." } }
   await ensureCouple(deps, demo)
-  return { ok: true, data: await demo.openSession(DEMO[who].email) }
+  const email = DEMO[who].email
+  try {
+    return { ok: true, data: await demo.openSession(email) }
+  } catch {
+    // The profiles exist but a sign-in may have been removed: restore it and try once more.
+    await ensureCouple(deps, demo, true)
+    return { ok: true, data: await demo.openSession(email) }
+  }
 }
 
 const DEMO_EMAILS: readonly string[] = [DEMO.a.email, DEMO.b.email]

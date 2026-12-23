@@ -181,8 +181,18 @@ export async function demoSignIn(who: 'a' | 'b', passcode: string): Promise<Resu
   if (res.ok) {
     updateDevice({ code: null })
     emitChange()
+    // Home opens next: load it alongside the session instead of after it.
+    void rpc('getHome')
   }
   return res
+}
+
+/** Opening the app while signed in: start loading Home alongside the session. */
+export async function preloadHome(): Promise<void> {
+  // Sign-in addresses count too: once signed in, they show Home.
+  if (!/^#?\/?(home|welcome|signin|otp|demo)?$/.test(window.location.hash)) return
+  const { data } = await (await supabase()).auth.getSession()
+  if (data.session) await rpc('getHome')
 }
 
 /** The functions that work differently in server mode. */

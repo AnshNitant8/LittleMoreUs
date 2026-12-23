@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ApiError, Result } from '../domain/types'
 import { subscribe } from '../services/storage'
+import { lastRead } from '../services/remote/client'
 
 export type Loadable<T> =
   | { status: 'loading' }
@@ -10,9 +11,13 @@ export type Loadable<T> =
 /**
  * Call a read-only service function and re-run it whenever the store changes.
  * Components never touch storage; they only see results from the service layer.
+ * `remembered` names a main-tab read whose last result may show while it reloads.
  */
-export function useService<T>(fn: () => Promise<Result<T>>, deps: unknown[] = []) {
-  const [state, setState] = useState<Loadable<T>>({ status: 'loading' })
+export function useService<T>(fn: () => Promise<Result<T>>, deps: unknown[] = [], remembered?: string) {
+  const [state, setState] = useState<Loadable<T>>(() => {
+    const last = remembered ? lastRead<T>(remembered) : undefined
+    return last === undefined ? { status: 'loading' } : { status: 'ready', data: last }
+  })
   const fnRef = useRef(fn)
   useEffect(() => {
     fnRef.current = fn
