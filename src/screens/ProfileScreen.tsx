@@ -29,8 +29,8 @@ type SectionId = 'you' | 'stage' | 'moments' | 'notifications' | 'suggestions' |
 /** Screen 16: edit profile, preferences and couple settings; export; privacy; pause, disconnect, delete. */
 export function ProfileScreen() {
   const { navigate } = useRouter()
-  const me = useService(getMe)
-  const couple = useService(getCouple)
+  const me = useService(getMe, [], 'getMe')
+  const couple = useService(getCouple, [], 'getCouple')
   const [open, setOpen] = useState<SectionId | null>(null)
   const out = useAction('logout', (key) => logout({ idempotencyKey: key }))
   const toggle = (id: SectionId) => setOpen((cur) => (cur === id ? null : id))
@@ -314,7 +314,7 @@ function TimezoneForm({ couple, onDone }: { couple: CoupleView; onDone: () => vo
 
 function ExportSection() {
   const { navigate } = useRouter()
-  const ent = useService(getEntitlement)
+  const ent = useService(getEntitlement, [], 'getEntitlement')
   const exp = useAction('export', (key) => requestExport({ idempotencyKey: key }))
   const [done, setDone] = useState(false)
   const unlocked = ent.state.status === 'ready' && ent.state.data.unlocked

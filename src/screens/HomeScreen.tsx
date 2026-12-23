@@ -89,7 +89,7 @@ function SampleMoment() {
 
 function PairedHome() {
   const { navigate } = useRouter()
-  const { state, reload } = useService(getHome)
+  const { state, reload } = useService(getHome, [], 'getHome')
   // Keep the thank-you showing after answering, even though Home reloads without the check-in.
   const [answered, setAnswered] = useState<{ c: IdeaCheckinView; status: CheckinStatus } | null>(null)
   const [reminderDone, setReminderDone] = useState<IdeaReminderView | null>(null)
