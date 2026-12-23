@@ -139,6 +139,8 @@ export async function rpc<T>(fn: string, args: unknown[] = []): Promise<Result<T
     const key = JSON.stringify([fn, args, token, device().pending_invite])
     return reads.share(key, REMEMBERED.has(fn) && !args.length ? fn : null, () => send<T>(fn, args, token)) as Promise<Result<T>>
   }
+  // Background catch-up at start: nothing on screen depends on it, so shared reads carry on.
+  if (fn === 'resumeGeneration') return send<T>(fn, args, token)
   // A read that started before this change must not answer for one made after it.
   reads.forget()
   const result = await send<T>(fn, args, token)

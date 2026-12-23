@@ -189,7 +189,8 @@ export async function demoSignIn(who: 'a' | 'b', passcode: string): Promise<Resu
 
 /** Opening the app while signed in: start loading Home alongside the session. */
 export async function preloadHome(): Promise<void> {
-  if (!/^#?\/?(home)?$/.test(window.location.hash)) return
+  // Sign-in addresses count too: once signed in, they show Home.
+  if (!/^#?\/?(home|welcome|signin|otp|demo)?$/.test(window.location.hash)) return
   const { data } = await (await supabase()).auth.getSession()
   if (data.session) await rpc('getHome')
 }
